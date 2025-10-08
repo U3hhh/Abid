@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محول الماركداون إلى HTML — واجهة مستقبلية</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 RTL & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --maxw: 1000px;
+      --radius: 18px;
+      --bg-1: #070b12;
+      --bg-2: #0b1220;
+      --txt: #e6efff;
+      --muted: #9fb0d1;
+      --neon-1: #00e5ff;
+      --neon-2: #b400ff;
+      --neon-3: #2bff87;
+      --glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.14);
+      --shadow-neon: 0 0 24px rgba(0,229,255,.35), 0 0 40px rgba(180,0,255,.25);
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      color: var(--txt);
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(180,0,255,.22), transparent 60%),
+                  radial-gradient(1000px 600px at -10% 110%, rgba(0,229,255,.18), transparent 60%),
+                  linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      overflow-x: hidden;
+    }
+
+    /* animated grid backdrop */
+    .grid-bg::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        linear-gradient(transparent 23px, rgba(255,255,255,0.06) 24px),
+        linear-gradient(90deg, transparent 23px, rgba(255,255,255,0.06) 24px);
+      background-size: 24px 24px;
+      mask: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.8), transparent 70%);
+      animation: drift 28s linear infinite;
+    }
+    @keyframes drift { to { transform: translateY(24px); } }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: var(--maxw); margin: 48px auto; padding: 28px;
+      background: linear-gradient( to bottom right, rgba(255,255,255,0.08), rgba(255,255,255,0.03)) ;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 60px rgba(0,0,0,.55), var(--shadow-neon);
+      backdrop-filter: blur(14px) saturate(110%);
+    }
+
+    .neon-bar { height: 3px; width: 100%; border-radius: 999px; margin-bottom: 18px;
+      background: linear-gradient(90deg, var(--neon-1), var(--neon-2), var(--neon-3));
+      filter: drop-shadow(0 0 10px rgba(0,229,255,.5));
+    }
+
+    h1.title { display:flex; align-items:center; gap:12px; font-weight:900; letter-spacing:.3px; margin: 0 0 18px; }
+    h1.title .bi { color: var(--neon-1); text-shadow: 0 0 16px rgba(0,229,255,.6); }
+    .lead { color: var(--muted); margin-top: -6px; margin-bottom: 18px; }
+
+    label.form-label { font-weight:700; color: var(--txt); }
+
+    textarea#markdown-input {
+      height: 500px; resize: none !important; color: var(--txt);
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 14px; line-height: 1.7;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+    }
+    textarea#markdown-input:focus { outline: none; border-color: rgba(0,229,255,.6);
+      box-shadow: 0 0 0 3px rgba(0,229,255,.15), 0 0 22px rgba(0,229,255,.25);
+    }
+
+    .control-card {
+      background: linear-gradient( to bottom right, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+
+    .btn-custom {
+      border-radius: 999px; font-size: 1.05rem; padding: .65rem 1.15rem;
+      border: 1px solid rgba(255,255,255,.15);
+      color: #031018;
+      background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.6));
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease, background .2s ease;
+    }
+    .btn-custom:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: var(--shadow-neon); }
+    .btn-custom.btn-dark { color: var(--txt); background: linear-gradient(180deg, rgba(8,16,32,.9), rgba(8,16,32,.7)); }
+    .btn-glow { position: relative; }
+    .btn-glow::after { content:""; position:absolute; inset:-2px; z-index:-1; filter: blur(12px);
+      background: linear-gradient(90deg, var(--neon-1), var(--neon-2)); opacity:.55; border-radius:inherit; }
+
+    #result {
+      min-height: 140px; border-radius: 14px; padding: 18px; margin-top: 12px;
+      background: rgba(3,12,20,.65); border: 1px solid var(--border);
+      color: var(--txt);
+    }
+
+    /* Markdown cosmetics */
+    #result h1, #result h2, #result h3 { color: var(--neon-1); text-shadow: 0 0 12px rgba(0,229,255,.3); }
+    #result code { background: rgba(0,229,255,.08); padding: .2em .4em; border-radius: .45rem; }
+    #result pre { background: #0b1220; color: #eaf4ff; padding: 1rem; border-radius: .75rem; overflow: auto; border: 1px solid rgba(255,255,255,.08); }
+    #result table { width: 100%; border-collapse: collapse; }
+    #result th, #result td { border: 1px solid rgba(255,255,255,.14); padding: .55rem .65rem; }
+
+    /* Watermark overlay */
+    #wm-overlay { position: fixed; inset:0; pointer-events:none; z-index:0; opacity:.22; display:none; }
+    #wm-overlay .wm-grid { width:100%; height:100%; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:34px; padding:34px; }
+    #wm-overlay .wm-item { font-weight:900; transform: rotate(-22deg); white-space:nowrap; user-select:none; color:#00e5ff; opacity:.12; text-shadow: 0 0 18px rgba(0,229,255,.35); }
+
+    /* Floating buttons (neon) */
+    .floating-buttons { position: fixed; top: 50%; right: 18px; transform: translateY(-50%); display:flex; flex-direction:column; gap:12px; z-index: 1050; }
+    .floating-buttons .btn { width:56px; height:56px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.18); background: linear-gradient(180deg, rgba(8,16,32,.9), rgba(8,16,32,.6)); color: var(--txt); box-shadow: var(--shadow-neon); }
+    .floating-buttons .btn i { filter: drop-shadow(0 0 6px rgba(0,229,255,.6)); }
+
+    /* Toggle switches, inputs */
+    .form-control, .form-check-input { background-color: rgba(255,255,255,.06); color: var(--txt); border-color: var(--border); }
+    .form-control:focus, .form-check-input:focus { border-color: rgba(0,229,255,.6); box-shadow: 0 0 0 3px rgba(0,229,255,.15); }
+
+    /* Print CSS will be injected from JS; keep dark look in app */
+  </style>
+</head>
+<body class="grid-bg">
+  <!-- Watermark overlay -->
+  <div id="wm-overlay" aria-hidden="true"><div class="wm-grid" id="wm-grid"></div></div>
+
+  <main class="wrap">
+    <div class="neon-bar"></div>
+    <h1 class="title"><i class="bi bi-markdown fs-2"></i> محول الماركداون إلى HTML</h1>
+    <p class="lead">واجهة زجاجية حديثة مع تأثيرات نيون ولمسات مستقبلية</p>
+
+    <div class="mb-3">
+      <label for="markdown-input" class="form-label">نص الماركداون</label>
+      <textarea id="markdown-input" class="form-control" placeholder="اكتب الماركداون هنا...\n\n# عنوان\n\n- عنصر ١\n- عنصر ٢\n\n**نص عريض** و`كود`."></textarea>
+    </div>
+
+    <!-- Watermark Controls -->
+    <div class="control-card">
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-6 col-md-4">
+          <label class="form-label" for="wm-text">نص العلامة المائية</label>
+          <input type="text" class="form-control" id="wm-text" placeholder="مثال: سري - للاستخدام الداخلي" value="سري - للاستخدام الداخلي">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="wm-size">الحجم (px)</label>
+          <input type="number" class="form-control" id="wm-size" min="10" max="120" value="32">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label" for="wm-count">التكرار</label>
+          <input type="number" class="form-control" id="wm-count" min="2" max="60" value="16">
+        </div>
+        <div class="col-6 col-md-2 form-check ps-0 ms-2">
+          <input class="form-check-input" type="checkbox" id="wm-enable" checked>
+          <label class="form-check-label" for="wm-enable">تفعيل العلامة المائية</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons Row -->
+    <div class="row g-2 mb-2">
+      <div class="col-md-4">
+        <button id="btn-copy" class="btn btn-custom btn-glow w-100" onclick="copyResult()"><i class="bi bi-clipboard-check me-1"></i> نسخ النتيجة (HTML)</button>
+      </div>
+      <div class="col-md-4">
+        <button id="btn-delete" class="btn btn-custom btn-dark w-100" onclick="deleteResult()"><i class="bi bi-trash3 me-1"></i> حذف النتيجة</button>
+      </div>
+      <div class="col-md-4">
+        <button id="btn-convert" class="btn btn-custom btn-glow w-100" onclick="convertMarkdown()"><i class="bi bi-arrow-repeat me-1"></i> تحويل</button>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <button id="btn-copy-code" class="btn btn-custom btn-dark w-100" onclick="copyResultCode()"><i class="bi bi-code-slash me-1"></i> نسخ كود النتيجة</button>
+    </div>
+
+    <!-- Result Area -->
+    <div id="result" class="position-relative"></div>
+  </main>
+
+  <!-- Floating Action Buttons -->
+  <div class="floating-buttons">
+    <button class="btn" title="تحويل" onclick="convertMarkdown()"><i class="bi bi-lightning-charge"></i></button>
+    <button class="btn" title="طباعة PDF" onclick="printResult()"><i class="bi bi-printer"></i></button>
+    <button class="btn" title="تمرير لأعلى/أسفل" onclick="toggleScroll()"><i class="bi bi-arrow-up-down"></i></button>
+  </div>
+
+  <!-- Marked.js -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    // --- Custom centering syntax preprocessor ---
+    function replaceCenterTags(src) {
+      let out = src.replace(/@@([\s\S]*?)@@/g, (m, inner) => `\n<p style="text-align:center;">${inner.trim()}</p>\n`);
+      out = out.replace(/(^|\s)@([^@\n]+?)@(?=\s|$)/g, (m, pre, inner) => `${pre}<p style="text-align:center;">${inner.trim()}</p>`);
+      return out;
+    }
+
+    // --- Detect first alpha char direction ---
+    function detectFirstCharDirection(text) {
+      const cleaned = (text || '').replace(/^[\s\p{P}]+/u, '');
+      for (const ch of cleaned) {
+        if (/[A-Za-z]/.test(ch)) return 'ltr';
+        if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(ch)) return 'rtl';
+      }
+      return 'rtl';
+    }
+
+    function applySmartDirection(root) {
+      const nodes = root.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6');
+      nodes.forEach(el => {
+        if (el.closest('td, th')) return;
+        const dir = detectFirstCharDirection(el.textContent || '');
+        el.style.direction = dir;
+        el.style.textAlign = dir === 'rtl' ? 'right' : 'left';
+      });
+    }
+
+    // --- Core conversion ---
+    function convertMarkdown() {
+      const src = document.getElementById('markdown-input').value;
+      const preprocessed = replaceCenterTags(src);
+      const html = marked.parse(preprocessed, { breaks: true });
+      const temp = document.createElement('div');
+      temp.innerHTML = html;
+      applySmartDirection(temp);
+      const result = document.getElementById('result');
+      result.innerHTML = '';
+      while (temp.firstChild) result.appendChild(temp.firstChild);
+    }
+
+    // --- Copy & Delete ---
+    async function copyResult() {
+      const html = document.getElementById('result').innerHTML;
+      try { await navigator.clipboard.writeText(html); toast('تم نسخ النتيجة كـ HTML'); }
+      catch { alert('تعذر النسخ: يرجى منح الصلاحية أو النسخ يدويًا.'); }
+    }
+    async function copyResultCode() {
+      const html = document.getElementById('result').outerHTML;
+      try { await navigator.clipboard.writeText(html); toast('تم نسخ كود النتيجة'); }
+      catch { alert('تعذر النسخ: يرجى منح الصلاحية أو النسخ يدويًا.'); }
+    }
+    function deleteResult() { document.getElementById('result').innerHTML = ''; toast('تم حذف النتيجة'); }
+
+    // --- Watermark ---
+    function updateWatermark() {
+      const enabled = document.getElementById('wm-enable')?.checked;
+      const text = document.getElementById('wm-text')?.value || '';
+      const size = Math.max(10, Math.min(120, parseInt(document.getElementById('wm-size')?.value || '32', 10)));
+      const count = Math.max(2, Math.min(60, parseInt(document.getElementById('wm-count')?.value || '16', 10)));
+      const overlay = document.getElementById('wm-overlay');
+      const grid = document.getElementById('wm-grid');
+      if (!overlay || !grid) return;
+      if (!enabled || !text.trim()) { overlay.style.display = 'none'; grid.innerHTML = ''; return; }
+      overlay.style.display = 'block'; grid.innerHTML = '';
+      for (let i = 0; i < count; i++) { const span = document.createElement('div'); span.className='wm-item'; span.textContent=text; span.style.fontSize=size+'px'; grid.appendChild(span); }
+    }
+    ['wm-text','wm-size','wm-count','wm-enable'].forEach(id => {
+      document.addEventListener('input', (e) => { if (e.target && e.target.id === id) updateWatermark(); });
+      document.addEventListener('change', (e) => { if (e.target && e.target.id === id) updateWatermark(); });
+    });
+
+    // --- Print to PDF ---
+    function printResult() {
+      const contentHTML = document.getElementById('result').innerHTML || '';
+      const wmEnabled = document.getElementById('wm-enable')?.checked;
+      const wmText = (document.getElementById('wm-text')?.value || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const wmSize = parseInt(document.getElementById('wm-size')?.value || '32', 10);
+      const wmCount = parseInt(document.getElementById('wm-count')?.value || '16', 10);
+      const w = window.open('', '_blank');
+      if (!w) { alert('يبدو أن حظر النوافذ المنبثقة مفعّل. يرجى السماح مؤقتًا.'); return; }
+      const printableCSS = `
+        @page { size: auto; margin: 16mm; }
+        html, body { background: #fff; }
+        body { font-family: 'Cairo', sans-serif; color: #111; }
+        h1, h2, h3 { color: #0b5ed7; }
+        code { background: #f1f4ff; padding: .2em .4em; border-radius: .35rem; }
+        pre { background: #0b1220; color: #f2f6ff; padding: 1rem; border-radius: .5rem; overflow: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #e5e7ef; padding: .5rem .6rem; }
+        #wm-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .25; display: ${wmEnabled ? 'block' : 'none'}; }
+        #wm-overlay .wm-grid { width: 100%; height: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 24px; padding: 24px; }
+        #wm-overlay .wm-item { font-weight: 800; transform: rotate(-22deg); white-space: nowrap; user-select: none; color: #000; opacity: .12; }
+        #print-root { position: relative; z-index: 1; }
+      `;
+      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+        <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>طباعة — محول الماركداون</title>
+        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+        <style>${printableCSS}</style>
+      </head><body>
+        <div id="wm-overlay"><div class="wm-grid" id="wm-grid"></div></div>
+        <main id="print-root">${contentHTML}</main>
+        <script>(function(){ const grid=document.getElementById('wm-grid'); const enabled=${wmEnabled?'true':'false'}; const txt=${JSON.stringify(wmText)}; const size=${wmSize}; const count=${wmCount}; if(enabled&&txt){ for(let i=0;i<count;i++){ const el=document.createElement('div'); el.className='wm-item'; el.textContent=txt; el.style.fontSize=size+'px'; grid.appendChild(el);} } setTimeout(()=>{ window.print(); },200);})();<\/script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    // --- Toggle scroll ---
+    function toggleScroll() {
+      const doc = document.documentElement;
+      const nearTop = (window.scrollY || doc.scrollTop) < 80;
+      const maxY = doc.scrollHeight - doc.clientHeight;
+      const nearBottom = (window.scrollY || doc.scrollTop) > (maxY - 80);
+      window.scrollTo({ top: (nearTop ? doc.scrollHeight : (nearBottom ? 0 : (window.scrollY > maxY/2 ? 0 : maxY))), behavior: 'smooth' });
+    }
+
+    // Toast helper
+    function toast(msg) {
+      const wrap = document.createElement('div');
+      wrap.className = 'position-fixed top-0 start-50 translate-middle-x p-3';
+      wrap.style.zIndex = 2000;
+      wrap.innerHTML = `<div class="alert alert-success shadow" role="alert" style="border-radius:12px;">${msg}</div>`;
+      document.body.appendChild(wrap);
+      setTimeout(() => wrap.remove(), 1600);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { updateWatermark(); });
+  </script>
+</body>
+</html>
